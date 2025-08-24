@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Control UI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Camera Control</h1>
+        <div class="main-content">
+            <div class="video-container">
+                <h2>Live Feed</h2>
+                <img id="video-stream" src="/video_feed" alt="Live Video Stream">
+                <div class="video-controls">
+                    <button id="toggle-stream-btn">Pause Stream</button>
+                </div>
+            </div>
+            <div class="controls-status-container">
+                <div class="controls">
+                    <h2>Controls</h2>
+                    <button id="start-rec-btn">Start Recording</button>
+                    <button id="stop-rec-btn">Stop Recording</button>
+                    <button id="take-pic-btn">Take Picture</button>
+                </div>
+                <div class="status">
+                    <h2>Status</h2>
+                    <p><strong>Battery:</strong> <span id="battery-status">N/A</span></p>
+                    <p><strong>SD Card:</strong> <span id="sd-card-status">N/A</span></p>
+                    <p><strong>Work Mode:</strong> <span id="work-mode-status">N/A</span></p>
+                </div>
+            </div>
+        </div>
+        <div class="file-browser">
+            <h2>File Browser</h2>
+            <div id="file-list" class="file-list-container">
+                <!-- File list will be populated by JavaScript -->
+            </div>
+        </div>
+        <div class="settings">
+            <h2>Settings</h2>
+            <div id="settings-tree">
+                <!-- Settings tree will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

@@ -81,24 +81,24 @@ class CameraAPI:
             print(f"Error communicating with camera: {e}")
             return None
 
-    def download_file(self, remote_path, local_path):
-        """Downloads a file from the camera."""
+    def download_file(self, remote_path):
+        """
+        Downloads a file from the camera and returns its content as bytes.
+
+        Args:
+            remote_path (str): The path of the file on the camera.
+
+        Returns:
+            bytes: The content of the file, or None on error.
+        """
         url = self.file_base_url + remote_path
-        
         print(f"Attempting to download '{remote_path}' from '{url}'")
 
         try:
-            print("Using GET for file...")
-            response = requests.get(url, timeout=60, stream=True)
-            
+            response = requests.get(url, timeout=60)
             response.raise_for_status()
-
-            with open(local_path, 'wb') as f:
-                for chunk in response.iter_content(chunk_size=8192):
-                    f.write(chunk)
-            print(f"Successfully downloaded file to '{local_path}'")
-            return True
-
+            print(f"Successfully downloaded file content from '{remote_path}'")
+            return response.content
         except requests.exceptions.RequestException as e:
             print(f"Error downloading file: {e}")
-            return False
+            return None

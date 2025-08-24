@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAMAX Camera Control</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <h1>LAMAX Camera Control</h1>
+
+    <div class="container">
+        <div class="card">
+            <h2>Core Controls</h2>
+            <div class="controls">
+                <button id="start-record-btn">Start Recording</button>
+                <button id="stop-record-btn">Stop Recording</button>
+                <button id="take-photo-btn">Take Picture</button>
+            </div>
+            <p id="response-message" class="response-message"></p>
+        </div>
+
+        <div class="card">
+            <h2>Camera Status</h2>
+            <div class="status-grid">
+                <div id="status-battery"><strong>Battery:</strong> <span>N/A</span></div>
+                <div id="status-sd"><strong>SD Card:</strong> <span>N/A</span></div>
+                <div id="status-workmode"><strong>Mode:</strong> <span>N/A</span></div>
+            </div>
+            <div class="status-toggle">
+                <label for="status-toggle-checkbox">Auto-refresh status:</label>
+                <input type="checkbox" id="status-toggle-checkbox" checked>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Settings</h2>
+            <div class="settings-grid">
+                <div class="setting-item">
+                    <label for="workmode-select">Work Mode:</label>
+                    <select id="workmode-select"></select>
+                </div>
+            </div>
+            <div id="dynamic-settings-container" class="settings-grid">
+                <!-- Dynamic settings will be injected here by JavaScript -->
+            </div>
+             <p id="settings-response-message" class="response-message"></p>
+        </div>
+
+        <div class="card">
+            <h2>File Browser</h2>
+            <div class="controls">
+                <button id="refresh-files-btn">Refresh File List</button>
+            </div>
+            <div id="file-browser-container" class="file-browser-grid">
+                <!-- File list will be injected here -->
+            </div>
+            <p id="files-response-message" class="response-message"></p>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

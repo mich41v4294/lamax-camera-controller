@@ -428,11 +428,19 @@ class DownloadFile(Action):
 
     def execute(self, args):
         remote_path = args.remote_path
-
         local_path = args.local_path
         if not local_path:
-            # Default to saving in the current directory with the same filename
             local_path = os.path.basename(remote_path)
 
-        # The download logic is now in the CameraAPI class
-        self.camera_api.download_file(remote_path, local_path)
+        file_bytes = self.camera_api.download_file(remote_path)
+
+        if file_bytes:
+            try:
+                with open(local_path, 'wb') as f:
+                    f.write(file_bytes)
+                print(f"Successfully downloaded and saved file to '{local_path}'")
+            except IOError as e:
+                print(f"Error saving file to '{local_path}': {e}")
+        else:
+            # Error message is already printed by the API method
+            print("Download failed.")
