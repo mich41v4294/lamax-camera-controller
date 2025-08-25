@@ -1,5 +1,7 @@
 import sys
 import os
+import requests
+from urllib.parse import quote
 from flask import Flask, jsonify, render_template, Response, request
 
 # Add the parent directory to the Python path to find camera_api and actions
@@ -65,6 +67,37 @@ def perform_action(action):
 
 # --- File and Settings API Routes ---
 
+@app.route('/api/files/download/<path:filepath>')
+def download_file(filepath):
+    """Streams a file from the camera for download."""
+    url = f"{FILE_BASE_URL}{filepath}"
+    try:
+        r = requests.get(url, stream=True)
+        r.raise_for_status()
+        return Response(r.iter_content(chunk_size=4096),
+                        content_type=r.headers['Content-Type'],
+                        headers={"Content-Disposition": f"attachment; filename={os.path.basename(filepath)}"})
+    except requests.exceptions.RequestException as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/api/files/thumbnail/<path:filepath>')
+def get_thumbnail(filepath):
+    """Gets the thumbnail for a given media file."""
+    # Thumbnails are .THM files with the same base name
+    base, _ = os.path.splitext(filepath)
+    thumb_path = f"{base}.THM"
+    url = f"{FILE_BASE_URL}{thumb_path}"
+
+    try:
+        r = requests.get(url, stream=True)
+        r.raise_for_status()
+        return Response(r.iter_content(chunk_size=4096), content_type=r.headers['Content-Type'])
+    except requests.exceptions.RequestException:
+        # If thumbnail doesn't exist, return a placeholder or a 404
+        # For simplicity, we'll return a 404
+        return "", 404
+
+
 @app.route('/api/files')
 def get_files():
     """Gets the list of files from the SD card."""
@@ -108,7 +141,6 @@ def get_primary_menu(workmode):
 @app.route('/api/settings/secondary_menu/<workmode>/<name>')
 def get_secondary_menu(workmode, name):
     """Gets the options for a specific setting."""
-    from urllib.parse import quote
     try:
         encoded_name = quote(name)
         endpoint = f"getsecondmenuitem.cgi?-workmode={workmode}&-name={encoded_name}"
@@ -117,10 +149,39 @@ def get_secondary_menu(workmode, name):
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+@app.route('/api/files/delete', methods=['DELETE'])
+def delete_file():
+    """Deletes a file from the SD card."""
+    try:
+        data = request.json
+        path = data.get('path')
+        if not path:
+            return jsonify({"error": "File path not provided"}), 400
+
+        endpoint = f"deletefile.cgi?&-name={path}"
+        response = camera_api.send_command(endpoint)
+        return jsonify(response or {"status": "success"})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/api/settings/set_workmode', methods=['POST'])
+def set_work_mode():
+    """Sets the camera's work mode."""
+    try:
+        data = request.json
+        mode = data.get('mode')
+        if not mode:
+            return jsonify({"error": "Work mode not provided"}), 400
+
+        endpoint = f"setcurworkmode.cgi?-workmode={mode}"
+        response = camera_api.send_command(endpoint)
+        return jsonify(response or {"status": "success"})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
 @app.route('/api/settings/set', methods=['POST'])
 def set_parameter():
     """Sets a camera parameter."""
-    from urllib.parse import quote
     try:
         data = request.json
         workmode = data['workmode']
