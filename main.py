@@ -5,17 +5,28 @@ import importlib
 from camera_api import CameraAPI
 from models.base import CameraModel, Action
 
-def discover_models():
-    """Dynamically discovers and loads camera models from the 'models' directory."""
+def discover_models(path='models'):
+    """
+    Dynamically discovers and loads camera models from a given directory path.
+    This allows for easier testing and extension.
+    """
     models = {}
-    models_dir = os.path.join(os.path.dirname(__file__), 'models')
-    for filename in os.listdir(models_dir):
-        if filename.endswith('.py') and not filename.startswith('__') and not filename == 'base.py':
-            module_name = f"models.{filename[:-3]}"
+    if not os.path.isdir(path):
+        return models
+
+    # Add the parent directory of the models path to sys.path to allow imports
+    parent_dir = os.path.dirname(os.path.abspath(path))
+    if parent_dir not in sys.path:
+        sys.path.insert(0, parent_dir)
+
+    for filename in os.listdir(path):
+        if filename.endswith('.py') and not filename.startswith('__') and filename != 'base.py':
+            module_name = f"{os.path.basename(path)}.{filename[:-3]}"
             try:
                 module = importlib.import_module(module_name)
                 for item_name in dir(module):
                     item = getattr(module, item_name)
+                    # Ensure it's a class, a subclass of CameraModel, and not CameraModel itself
                     if isinstance(item, type) and issubclass(item, CameraModel) and item is not CameraModel:
                         model_instance = item()
                         cli_name = model_instance.get_cli_name()
@@ -24,6 +35,11 @@ def discover_models():
                         models[cli_name] = model_instance
             except Exception as e:
                 print(f"Warning: Could not load model from {filename}: {e}")
+
+    # Clean up sys.path if we added to it
+    if parent_dir in sys.path and parent_dir != os.getcwd():
+        sys.path.remove(parent_dir)
+
     return models
 
 def main():

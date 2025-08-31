@@ -16,6 +16,6 @@ class InvalidResponseError(CameraError):
 
 class CommandNotSupportedError(CameraError):
     """Raised when a command is not supported by the camera model."""
-    def __init__(self, command_name, model_name):
-        self.message = f"The command '{command_name}' is not supported by the '{model_name}' model."
+    def __init__(self, message):
+        self.message = message
         super().__init__(self.message)
