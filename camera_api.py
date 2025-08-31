@@ -40,47 +40,49 @@ class CameraAPI:
             CameraConnectionError: If there is a problem connecting to the camera.
             InvalidResponseError: If the camera's response is invalid.
         """
+        if not hasattr(self.model, method_name):
+            raise CommandNotSupportedError(f"The command '{method_name}' is not supported by the '{self.model.get_model_name()}' model.")
+
         try:
             method_to_call = getattr(self.model, method_name)
             endpoint = method_to_call(*args, **kwargs)
             return self._send_command(endpoint)
-        except (NotImplementedError, AttributeError):
-            raise CommandNotSupportedError(method_name, self.model.get_model_name())
+        except NotImplementedError:
+            raise CommandNotSupportedError(f"The command '{method_name}' is not supported by the '{self.model.get_model_name()}' model.")
 
     def _parse_response(self, text_response):
         """
         Parses the camera's line-based text response into a Python dictionary.
+        This handles both 'var key="value";' style responses and JSON arrays.
         """
+        import re
         response_data = {}
         if not text_response:
             return response_data
-        
+
         stripped_response = text_response.strip()
 
+        # Handle JSON array response
         if stripped_response.startswith('[') and stripped_response.endswith(']'):
             try:
                 return {"data": json.loads(stripped_response)}
             except json.JSONDecodeError:
                 raise InvalidResponseError("Could not decode JSON from response.")
-            
-        lines = stripped_response.split('\r\n')
-        for line in lines:
-            clean_line = line.strip().replace('var ', '').rstrip(';')
-            if '=' in clean_line:
-                parts = clean_line.split('=', 1)
-                key = parts[0]
-                value = parts[1].strip('"')
-                if ';' in value:
-                    sub_parts = value.split(';')
-                    response_data[key] = sub_parts[0]
-                    for sub_part in sub_parts[1:]:
-                        if '=' in sub_part:
-                            sub_key, sub_val = sub_part.split('=', 1)
-                            response_data[sub_key.replace('var ', '')] = sub_val.strip('"')
-                else:
-                    response_data[key] = value
-            elif clean_line:
-                response_data['status'] = clean_line
+
+        # Handle 'var key="value";' style responses
+        # This regex finds all occurrences of `var key=value;`
+        # It handles optional quotes around the value.
+        pattern = re.compile(r'var\s+([^=]+)=[\'"]?([^\'";]*)[\'"]?;?')
+        matches = pattern.findall(stripped_response)
+
+        if matches:
+            for key, value in matches:
+                response_data[key.strip()] = value.strip()
+        # If no matches were found, but the response is not empty,
+        # it might be a simple status message like "Success".
+        elif stripped_response:
+            response_data['status'] = stripped_response
+
         return response_data
 
     def _send_command(self, endpoint, timeout=10):
